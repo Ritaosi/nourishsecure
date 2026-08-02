@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0c1811;
+  --surface: #14271b;
+  --surface-2: #0f1f16;
+  --line: rgba(255, 255, 255, 0.09);
+  --border: rgba(255, 255, 255, 0.11);
+  --ink: #f1efe4;
+  --text: #c1cec4;
+  --muted: #879a8d;
+  --accent: #a7d8b4;
+  --accent-ink: #0d2016;
+  --accent-soft: rgba(167, 216, 180, 0.13);
+  --accent-line: rgba(167, 216, 180, 0.32);
+  --danger: #e2a2a2;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-border: var(--border);
+  --color-ink: var(--ink);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-danger: var(--danger);
+  --radius-brand: 14px;
+  --font-display: var(--font-bricolage), "Hanken Grotesk", system-ui, sans-serif;
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  background-image: radial-gradient(1100px 520px at 82% -6%, rgba(120, 180, 140, 0.16), transparent 62%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+input, textarea, select {
+  color-scheme: dark;
+}
