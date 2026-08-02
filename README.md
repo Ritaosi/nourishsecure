@@ -27,8 +27,20 @@ Built with Next.js (App Router, TypeScript), Tailwind CSS, and Supabase
    row-level security policies, triggers (auto-profile-on-signup,
    points-on-donation, tier-sync, redemption-balance-check), and dashboard
    views.
-3. Run [`supabase/seed.sql`](./supabase/seed.sql) to add sample food-resource
-   locations (used by `/find`).
+3. Add real food-resource locations (used by `/find`) — two options:
+   - **Real data (recommended):** apply for a free API key at the
+     [USDA Local Food Portal](https://www.usdalocalfoodportal.com/fe/datasharing/),
+     then run `USDA_API_KEY=xxxxx node scripts/import-farmers-markets.mjs`.
+     This pulls real, current farmers market listings for all 50 states + DC
+     from USDA's directory and writes `supabase/seed_farmers_markets.sql` —
+     paste and run that file's contents in the SQL Editor. (A pre-generated
+     copy from this repo's own run — 1,003 real markets — is already checked
+     in, so you can skip straight to pasting it if you don't need fresher data.)
+   - **Fictional placeholder data:** run [`supabase/seed.sql`](./supabase/seed.sql)
+     instead for a handful of made-up pantries/kitchens/markets/gardens in
+     Jackson, MS — useful only for quickly testing the UI, never for a real
+     deployment (the app has no data for the pantry/kitchen/garden categories
+     otherwise; see "Notes on scope" below).
 4. Go to **Project Settings → API** and copy the **Project URL** and
    **anon public key**.
 5. (Optional but recommended) In **Authentication → Providers → Email**,
@@ -89,3 +101,13 @@ git push -u origin main
 - Distance search geocodes addresses via OpenStreetMap's free Nominatim API
   (no key needed, rate-limited — fine for this scale; swap for a paid
   geocoder if traffic grows).
+- **Location data covers `market` (real, USDA-sourced) only.** There's no
+  equivalent open national dataset for food pantries, community kitchens, or
+  community gardens (Feeding America doesn't publish a bulk API; community
+  gardens have no unified registry) — see the scripts/import-farmers-markets.mjs
+  header comment for what was checked. The `/find` page's "nearest N" default
+  (see `src/lib/locations.ts`) intentionally caps results rather than dumping
+  the whole nationwide table, and shows a warning when the nearest match is
+  far away. The honest long-term fix for pantry/kitchen/garden coverage is a
+  "submit a location" form so real orgs can add themselves — not implemented
+  yet.

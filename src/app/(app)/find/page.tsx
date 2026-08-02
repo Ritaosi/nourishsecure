@@ -32,6 +32,8 @@ export default async function FindPage({
   }
 
   const locations = await getNearbyLocations(center, { category, radiusMi: radius });
+  const nearestMi = locations[0]?.distanceMi ?? null;
+  const tooFar = Boolean(center) && !radius && nearestMi != null && nearestMi > 75;
 
   return (
     <section className="px-5 py-7 sm:px-7 lg:px-8">
@@ -39,7 +41,7 @@ export default async function FindPage({
         <h2 className="text-[clamp(20px,2.3vw,25px)]">Find food near you</h2>
         <span className="text-[11px] tracking-[0.08em] text-muted uppercase">
           {locations.length} {locations.length === 1 ? "place" : "places"}
-          {center ? " · nearest first" : ""}
+          {center && !radius ? " · nearest shown" : center ? " · nearest first" : ""}
         </span>
       </div>
 
@@ -58,6 +60,12 @@ export default async function FindPage({
       {!center && !geocodeFailed && (
         <p className="mt-4 rounded-xl border border-accent-line bg-accent-soft px-4 py-3 text-[13px] text-[#cfe7d6]">
           Search a location or use your current location to sort these by distance.
+        </p>
+      )}
+      {tooFar && (
+        <p className="mt-4 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-[13px] text-danger">
+          The nearest listing we have is about {Math.round(nearestMi!)} miles away — we don&apos;t have
+          coverage close to that search yet. Showing the closest available instead.
         </p>
       )}
 
