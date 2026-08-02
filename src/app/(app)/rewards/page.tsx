@@ -34,12 +34,12 @@ export default async function RewardsPage({
   let profile: { points: number; tier: string; full_name: string | null } | null = null;
   let donationCount = 0;
   if (user) {
-    const [{ data: p }, { count }] = await Promise.all([
+    const [{ data: p }, { data: donationRows }] = await Promise.all([
       supabase.from("profiles").select("points, tier, full_name").eq("id", user.id).single(),
-      supabase.from("donations").select("*", { count: "exact", head: true }).eq("donor_id", user.id),
+      supabase.from("donations").select("id").eq("donor_id", user.id),
     ]);
     profile = p;
-    donationCount = count ?? 0;
+    donationCount = donationRows?.length ?? 0;
   }
 
   const { data: leaderboard } = await supabase

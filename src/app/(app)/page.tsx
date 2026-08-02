@@ -6,15 +6,15 @@ import { QuickLocationSearch } from "@/components/find/QuickLocationSearch";
 
 async function getStats() {
   const supabase = await createClient();
-  const [{ data: stats }, { count: locationCount }] = await Promise.all([
+  const [{ data: stats }, { data: locationRows }] = await Promise.all([
     supabase.from("impact_stats").select("*").single(),
-    supabase.from("locations").select("*", { count: "exact", head: true }),
+    supabase.from("locations").select("id"),
   ]);
   return {
     mealsRedirected: stats?.meals_redirected ?? 0,
     poundsRescued: stats?.pounds_rescued ?? 0,
     activeDonors: stats?.active_donors ?? 0,
-    locationCount: locationCount ?? 0,
+    locationCount: locationRows?.length ?? 0,
   };
 }
 
