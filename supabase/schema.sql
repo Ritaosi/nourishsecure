@@ -145,31 +145,52 @@ create policy "users can view own points history"
 
 -- Award points automatically when a safety-checked donation is posted.
 -- Keeps point-granting server-controlled instead of client-writable.
+--
+-- Split across BEFORE/AFTER INSERT: points_transactions.related_donation_id
+-- has a foreign key to donations(id), and at BEFORE INSERT time the
+-- donation row doesn't exist in the table yet (only new.id is populated,
+-- from the column default) — inserting the ledger row that early trips the
+-- FK constraint. So: set points_awarded on the row itself before insert,
+-- then write the ledger entry and update the profile after the row exists.
+create or replace function public.set_donation_points_awarded()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.safety_checked then
+    new.points_awarded := 50;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists before_donation_insert on public.donations;
+create trigger before_donation_insert
+  before insert on public.donations
+  for each row execute function public.set_donation_points_awarded();
+
 create or replace function public.award_donation_points()
 returns trigger
 language plpgsql
 security definer set search_path = public
 as $$
-declare
-  award integer := 50;
 begin
   if new.safety_checked then
     insert into public.points_transactions (user_id, amount, reason, related_donation_id)
-    values (new.donor_id, award, 'donation', new.id);
+    values (new.donor_id, new.points_awarded, 'donation', new.id);
 
     update public.profiles
-    set points = points + award
+    set points = points + new.points_awarded
     where id = new.donor_id;
-
-    new.points_awarded := award;
   end if;
   return new;
 end;
 $$;
 
 drop trigger if exists on_donation_created on public.donations;
-create trigger on_donation_created
-  before insert on public.donations
+drop trigger if exists after_donation_insert on public.donations;
+create trigger after_donation_insert
+  after insert on public.donations
   for each row execute function public.award_donation_points();
 
 -- Keep tier in sync with points whenever a profile's points change.

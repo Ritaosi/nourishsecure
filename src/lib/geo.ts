@@ -24,12 +24,49 @@ export function formatMiles(mi: number): string {
   return `${mi.toFixed(mi < 10 ? 1 : 0)} mi`;
 }
 
+const US_STATE_ABBREVIATIONS = new Set([
+  "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "ID", "IL", "IN", "IA",
+  "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
+  "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT",
+  "VA", "WA", "WV", "WI", "WY", "DC",
+]);
+
+// Nominatim's free-text search badly mis-ranks queries like "Jackson MS" —
+// without a comma it reads as a fuzzy name match (e.g. it'll return a school
+// called "Jackson Middle School" in an entirely different state) rather than
+// the city "Jackson, Mississippi". Inserting the comma before a trailing
+// state abbreviation fixes this class of query outright.
+function normalizeLocationQuery(query: string): string {
+  const match = query.trim().match(/^(.+?)\s+([A-Za-z]{2})$/);
+  if (!match) return query;
+  const [, place, abbr] = match;
+  if (place.includes(",") || !US_STATE_ABBREVIATIONS.has(abbr.toUpperCase())) return query;
+  return `${place}, ${abbr.toUpperCase()}`;
+}
+
+interface NominatimResult {
+  lat: string;
+  lon: string;
+  category?: string;
+}
+
+// Prefer an actual place/administrative-boundary/postcode match over a
+// same-named point of interest (a school, shop, etc.) when both are present.
+const LOW_PRIORITY_CATEGORIES = new Set(["amenity", "shop", "tourism", "leisure", "office"]);
+
+function pickBestResult(results: NominatimResult[]): NominatimResult | null {
+  if (!results.length) return null;
+  const preferred = results.find((r) => !LOW_PRIORITY_CATEGORIES.has(r.category ?? ""));
+  return preferred ?? results[0];
+}
+
 /** Geocodes a free-text address/ZIP using OpenStreetMap Nominatim (no API key required). */
 export async function geocodeAddress(query: string): Promise<LatLng | null> {
   const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.searchParams.set("q", query);
+  url.searchParams.set("q", normalizeLocationQuery(query));
   url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("limit", "1");
+  url.searchParams.set("limit", "5");
+  url.searchParams.set("countrycodes", "us");
 
   const res = await fetch(url, {
     headers: {
@@ -41,8 +78,9 @@ export async function geocodeAddress(query: string): Promise<LatLng | null> {
   });
 
   if (!res.ok) return null;
-  const results = (await res.json()) as Array<{ lat: string; lon: string }>;
-  if (!results.length) return null;
+  const results = (await res.json()) as NominatimResult[];
+  const best = pickBestResult(results);
+  if (!best) return null;
 
-  return { lat: parseFloat(results[0].lat), lng: parseFloat(results[0].lon) };
+  return { lat: parseFloat(best.lat), lng: parseFloat(best.lon) };
 }
